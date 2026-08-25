@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>月間収支管理</title>
+<style>
+  :root{
+    --bg:#f4f7fb;
+    --card:#ffffff;
+    --text:#1f2937;
+    --muted:#6b7280;
+    --line:#e5e7eb;
+    --green:#0f9d58;
+    --green-soft:#eaf8f0;
+    --red:#d93025;
+    --red-soft:#fdecec;
+    --blue:#2563eb;
+    --shadow:0 8px 24px rgba(0,0,0,.07);
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0;
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Hiragino Kaku Gothic ProN","Yu Gothic",sans-serif;
+    background:var(--bg);
+    color:var(--text);
+  }
+  .wrap{max-width:980px;margin:0 auto;padding:16px}
+  h1{font-size:26px;margin:8px 0 4px}
+  .sub{color:var(--muted);font-size:14px;margin-bottom:14px}
+  .toolbar{
+    display:flex;gap:10px;flex-wrap:wrap;align-items:end;
+    background:var(--card);padding:14px;border-radius:16px;box-shadow:var(--shadow);margin-bottom:14px;
+  }
+  label{font-size:13px;font-weight:700;color:#374151;display:block;margin-bottom:5px}
+  input, select, button{
+    font:inherit;border:1px solid #cfd5df;border-radius:10px;padding:11px 12px;background:#fff;
+  }
+  input[type="number"]{width:100%;text-align:right}
+  input[type="date"]{width:100%}
+  input[type="month"]{min-width:170px}
+  button{cursor:pointer;font-weight:700}
+  .btn{background:var(--blue);color:#fff;border:none}
+  .btn2{background:#fff;color:var(--text)}
+  .summary{
+    display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px;
+  }
+  .sumcard{background:var(--card);border-radius:16px;padding:16px;box-shadow:var(--shadow)}
+  .sumcard .name{font-size:13px;color:var(--muted);font-weight:700}
+  .sumcard .value{font-size:26px;font-weight:900;margin-top:5px}
+  .income{border-top:5px solid var(--green)}
+  .expense{border-top:5px solid var(--red)}
+  .balance{border-top:5px solid var(--blue)}
+  .negative{background:var(--red-soft)!important;color:var(--red)}
+  .positive{background:var(--green-soft)!important;color:#08743e}
+  .section{
+    background:var(--card);border-radius:16px;padding:16px;box-shadow:var(--shadow);margin-bottom:14px;
+  }
+  .section h2{font-size:20px;margin:0 0 12px}
+  .table-wrap{overflow-x:auto}
+  table{width:100%;border-collapse:collapse;min-width:650px}
+  th,td{border-bottom:1px solid var(--line);padding:9px 7px;vertical-align:middle}
+  th{font-size:13px;color:var(--muted);text-align:left;background:#fafafa}
+  td.name{font-weight:700;min-width:170px}
+  td.amount{width:180px}
+  td.date{width:175px}
+  .fixed{background:#f8fafc;border:1px solid #d9dee7;color:#374151}
+  .extra-name{width:100%;text-align:left}
+  .totalrow td{font-weight:900;font-size:17px;border-top:2px solid #d6d9df;background:#fafafa}
+  .hint{font-size:12px;color:var(--muted);margin-top:8px}
+  .footer{
+    text-align:center;color:var(--muted);font-size:12px;padding:10px 0 24px;
+  }
+  @media(max-width:700px){
+    .wrap{padding:10px}
+    h1{font-size:23px}
+    .summary{grid-template-columns:1fr}
+    .sumcard .value{font-size:24px}
+    .section{padding:12px}
+    table{min-width:590px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>月間収支管理</h1>
+  <div class="sub">収入・支出・支払日を月ごとにまとめて管理できます。</div>
+
+  <div class="toolbar">
+    <div>
+      <label for="month">対象月</label>
+      <input id="month" type="month">
+    </div>
+    <button class="btn2" id="copyPrev">前月の内容をコピー</button>
+    <button class="btn2" id="clearMonth">この月をリセット</button>
+  </div>
+
+  <div class="summary">
+    <div class="sumcard income">
+      <div class="name">収入合計</div>
+      <div class="value" id="incomeTotalTop">¥0</div>
+    </div>
+    <div class="sumcard expense">
+      <div class="name">支出合計</div>
+      <div class="value" id="expenseTotalTop">¥0</div>
+    </div>
+    <div class="sumcard balance" id="balanceCard">
+      <div class="name">残り（収入－支出）</div>
+      <div class="value" id="balanceTop">¥0</div>
+    </div>
+  </div>
+
+  <div class="section">
+    <h2>収入</h2>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>項目</th><th>金額</th><th>入金日</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="name">総売上 SG</td>
+            <td class="amount"><input type="number" min="0" step="1" data-key="inc_sg_amount" placeholder="0"></td>
+            <td class="date"><input type="date" data-key="inc_sg_date"></td>
+          </tr>
+          <tr>
+            <td class="name">総売上 AM</td>
+            <td class="amount"><input type="number" min="0" step="1" data-key="inc_am_amount" placeholder="0"></td>
+            <td class="date"><input type="date" data-key="inc_am_date"></td>
+          </tr>
+          <tr>
+            <td class="name">臨時収入</td>
+            <td class="amount"><input type="number" min="0" step="1" data-key="inc_extra_amount" placeholder="0"></td>
+            <td class="date"><input type="date" data-key="inc_extra_date"></td>
+          </tr>
+          <tr>
+            <td class="name">臨時収入の名目</td>
+            <td colspan="2"><input class="extra-name" type="text" data-key="inc_extra_name" placeholder="例：児童手当"></td>
+          </tr>
+          <tr class="totalrow">
+            <td>収入合計</td>
+            <td colspan="2" id="incomeTotal">¥0</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="section">
+    <h2>支出</h2>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>項目</th><th>金額</th><th>支払日</th></tr>
+        </thead>
+        <tbody id="expenseBody"></tbody>
+        <tfoot>
+          <tr class="totalrow">
+            <td>支出合計</td>
+            <td colspan="2" id="expenseTotal">¥0</td>
+          </tr>
+        </tfoot>
+      </table>
+    </div>
+    <div class="hint">「はたの 104,000円」「MMC 35,000円」「税務課 120,000円」は初期値を入れてあります。必要なら金額も変更できます。</div>
+  </div>
+
+  <div class="section">
+    <h2>突発的な出費（10件）</h2>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>名目</th><th>金額</th><th>支払日</th></tr>
+        </thead>
+        <tbody id="extraBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="footer">入力内容はこの端末のブラウザ内に自動保存されます。</div>
+</div>
+
+<script>
+const expenseRows = [
+  ["家ローン","house", ""],
+  ["はたの","hatano", "104000"],
+  ["MMC","mmc", "35000"],
+  ["電気","electric", ""],
+  ["水道","water", ""],
+  ["税務課","tax", "120000"],
+  ["スマホ PP","phone_pp", ""],
+  ["スマホ PW","phone_pw", ""],
+  ["スマホ MM","phone_mm", ""],
+  ["スマホ US","phone_us", ""],
+  ["エポス","epos", ""]
+];
+
+const expenseBody = document.getElementById("expenseBody");
+expenseRows.forEach(([label,key,def])=>{
+  const tr=document.createElement("tr");
+  tr.innerHTML=`
+    <td class="name">${label}</td>
+    <td class="amount"><input type="number" min="0" step="1" data-key="exp_${key}_amount" data-default="${def}" placeholder="0"></td>
+    <td class="date"><input type="date" data-key="exp_${key}_date"></td>`;
+  expenseBody.appendChild(tr);
+});
+
+const extraBody = document.getElementById("extraBody");
+for(let i=1;i<=10;i++){
+  const tr=document.createElement("tr");
+  tr.innerHTML=`
+    <td><input class="extra-name" type="text" data-key="extra_${i}_name" placeholder="例：車修理・学校費など"></td>
+    <td class="amount"><input type="number" min="0" step="1" data-key="extra_${i}_amount" placeholder="0"></td>
+    <td class="date"><input type="date" data-key="extra_${i}_date"></td>`;
+  extraBody.appendChild(tr);
+}
+
+const monthEl=document.getElementById("month");
+const now=new Date();
+monthEl.value=`${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,"0")}`;
+
+function storageKey(){ return "monthly-budget-"+monthEl.value; }
+
+function allInputs(){ return [...document.querySelectorAll("[data-key]")]; }
+
+function getDefaults(){
+  const data={};
+  allInputs().forEach(el=>{
+    const d=el.dataset.default;
+    data[el.dataset.key] = d ?? "";
+  });
+  return data;
+}
+
+function loadMonth(){
+  const raw=localStorage.getItem(storageKey());
+  const data=raw ? JSON.parse(raw) : getDefaults();
+  allInputs().forEach(el=>{
+    const key=el.dataset.key;
+    el.value = data[key] ?? (el.dataset.default ?? "");
+  });
+  calculate();
+}
+
+function saveMonth(){
+  const data={};
+  allInputs().forEach(el=>data[el.dataset.key]=el.value);
+  localStorage.setItem(storageKey(),JSON.stringify(data));
+}
+
+function yen(v){
+  return "¥"+Math.round(v||0).toLocaleString("ja-JP");
+}
+function num(key){
+  const el=document.querySelector(`[data-key="${key}"]`);
+  return Number(el?.value || 0);
+}
+
+function calculate(){
+  const income =
+    num("inc_sg_amount")+
+    num("inc_am_amount")+
+    num("inc_extra_amount");
+
+  let expense=0;
+  expenseRows.forEach(([_,key])=> expense += num(`exp_${key}_amount`));
+  for(let i=1;i<=10;i++) expense += num(`extra_${i}_amount`);
+
+  const balance=income-expense;
+
+  document.getElementById("incomeTotal").textContent=yen(income);
+  document.getElementById("expenseTotal").textContent=yen(expense);
+  document.getElementById("incomeTotalTop").textContent=yen(income);
+  document.getElementById("expenseTotalTop").textContent=yen(expense);
+  document.getElementById("balanceTop").textContent=yen(balance);
+
+  const card=document.getElementById("balanceCard");
+  card.classList.remove("negative","positive");
+  card.classList.add(balance < 0 ? "negative" : "positive");
+}
+
+allInputs().forEach(el=>{
+  el.addEventListener("input",()=>{ saveMonth(); calculate(); });
+  el.addEventListener("change",()=>{ saveMonth(); calculate(); });
+});
+
+monthEl.addEventListener("change",loadMonth);
+
+document.getElementById("clearMonth").addEventListener("click",()=>{
+  if(confirm(`${monthEl.value} の入力内容をリセットしますか？`)){
+    localStorage.removeItem(storageKey());
+    loadMonth();
+  }
+});
+
+document.getElementById("copyPrev").addEventListener("click",()=>{
+  const [y,m]=monthEl.value.split("-").map(Number);
+  const d=new Date(y,m-2,1);
+  const prev=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}`;
+  const prevRaw=localStorage.getItem("monthly-budget-"+prev);
+  if(!prevRaw){
+    alert("前月の保存データがありません。");
+    return;
+  }
+  if(confirm(`${prev} の内容を ${monthEl.value} にコピーしますか？`)){
+    localStorage.setItem(storageKey(),prevRaw);
+    loadMonth();
+  }
+});
+
+loadMonth();
+</script>
+</body>
+</html>
